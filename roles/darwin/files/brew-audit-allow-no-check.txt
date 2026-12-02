@@ -1,0 +1,5 @@
+# casks allowed to use `sha256 :no_check` (vendor auto-updating, code-signed apps).
+# Add here only after reviewing: brew cat --cask <name>
+google-chrome
+google-gemini
+google-japanese-ime

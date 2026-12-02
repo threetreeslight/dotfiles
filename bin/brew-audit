@@ -1,0 +1,76 @@
+#!/bin/bash
+# Homebrew supply chain audit.
+#   brew-audit --pre    : tap allowlist / non-core installs (run BEFORE `brew update`)
+#   brew-audit --casks  : cask sha256 / scripts check for apps.yaml (run AFTER `brew update`, BEFORE install)
+# Exit non-zero on violation so that the caller (mitamae) aborts.
+set -uo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+apps_yaml="$root/roles/darwin/files/apps.yaml"
+allow_no_check="$root/roles/darwin/files/brew-audit-allow-no-check.txt"
+allowed_taps="${HOMEBREW_ALLOWED_TAPS:-homebrew/core homebrew/cask}"
+
+fail=0
+err()  { echo "[brew-audit] ERROR: $*" >&2; fail=1; }
+warn() { echo "[brew-audit] WARN: $*" >&2; }
+
+command -v brew >/dev/null 2>&1 || { echo "[brew-audit] brew not found, skip"; exit 0; }
+
+in_list() { # in_list <word> <space separated list>
+  local w
+  for w in $2; do [ "$w" = "$1" ] && return 0; done
+  return 1
+}
+
+check_pre() {
+  local tap pkg
+  # 1. configured taps must be allowed
+  while read -r tap; do
+    [ -z "$tap" ] && continue
+    in_list "$tap" "$allowed_taps" || err "tap not allowed: $tap"
+  done < <(brew tap)
+
+  # 2. installed formulae/casks must come from allowed taps ("tap/name" full names)
+  while read -r pkg; do
+    case "$pkg" in
+      */*/*) tap="${pkg%/*}"
+             in_list "$tap" "$allowed_taps" || err "installed from non-allowed tap: $pkg" ;;
+    esac
+  done < <(brew list --full-name 2>/dev/null)
+}
+
+check_casks() {
+  local casks
+  casks=$(sed -n 's/^- *\([^ #]*\).*/\1/p' "$apps_yaml")
+  [ -z "$casks" ] && return 0
+
+  # shellcheck disable=SC2086
+  brew info --json=v2 --cask $casks | /usr/bin/python3 -I -c '
+import json, sys
+allow = set()
+try:
+    for line in open(sys.argv[1]):
+        line = line.split("#")[0].strip()
+        if line: allow.add(line)
+except FileNotFoundError:
+    pass
+bad = 0
+for c in json.load(sys.stdin)["casks"]:
+    t = c["token"]
+    if c.get("sha256") == "no_check" and t not in allow:
+        print(f"[brew-audit] ERROR: {t}: sha256 :no_check (not in allowlist)", file=sys.stderr); bad = 1
+    scripts = [k for a in c.get("artifacts", []) if isinstance(a, dict) for k in a if k in ("preflight", "postflight", "uninstall_preflight", "uninstall_postflight")]
+    if scripts:
+        print(f"[brew-audit] WARN: {t}: has install scripts {sorted(set(scripts))} (review with: brew cat --cask {t})", file=sys.stderr)
+sys.exit(bad)
+' "$allow_no_check" || fail=1
+}
+
+case "${1:-}" in
+  --pre)   check_pre ;;
+  --casks) check_casks ;;
+  *) echo "usage: $0 --pre | --casks" >&2; exit 2 ;;
+esac
+
+[ "$fail" -eq 0 ] && echo "[brew-audit] ${1#--}: ok"
+exit "$fail"
