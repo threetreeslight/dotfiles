@@ -19,6 +19,13 @@ zsh_source_if_command() {
 export LANG=ja_JP.UTF-8
 export LC_ALL=ja_JP.UTF-8
 
+#
+# Homebrew [Security] supply chain hardening
+#
+export HOMEBREW_NO_INSECURE_REDIRECT=1            # HTTPS -> HTTP のリダイレクトを拒否
+export HOMEBREW_VERIFY_ATTESTATIONS=1             # bottle の attestation を検証 (gh が必要)
+export HOMEBREW_ALLOWED_TAPS="homebrew/core homebrew/cask" # 公式 tap 以外を拒否
+
 # Interactive-only configuration
 if [[ -o interactive ]]; then
   # set prompt
