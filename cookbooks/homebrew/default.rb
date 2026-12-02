@@ -16,6 +16,14 @@ define :brew_tap do
   end
 end
 
+brew_audit = File.expand_path('../../bin/brew-audit', File.dirname(__FILE__))
+
+# [Security] abort before pulling new definitions if taps/installs look wrong
+execute 'brew audit (pre-update)' do
+  command "#{brew_audit} --pre"
+  only_if 'hash brew 2>/dev/null'
+end
+
 execute 'brew update and cleanup' do
   command 'brew update && brew cleanup'
   only_if 'hash brew 2>/dev/null'
