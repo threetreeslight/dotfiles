@@ -44,6 +44,7 @@ bin/mitamae local -n lib/recipe.rb   # dry-run（変更内容の確認だけ）
 | `go` | go | - |
 | `ghq` | [ghq](https://github.com/x-motemen/ghq)（Homebrew。実行のたびに最新版へ更新） | - |
 | `ssh` | `~/.ssh`（0700）, `~/.ssh/config`（0600） | 1Password の IdentityAgent を追記 |
+| `cmux` | -（本体は `apps.yaml`） | `~/.config/cmux/cmux.json` |
 | `tmux` | tmux | `~/.tmux.conf` |
 | `vim` | neovim, node（mason の LSP 用） | `~/.config/nvim` |
 | `zsh` | zsh, zsh-completions | `~/.zshrc`, `~/.zsh`, `~/.config/starship.toml` |

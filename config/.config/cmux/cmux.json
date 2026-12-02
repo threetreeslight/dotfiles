@@ -1,0 +1,17 @@
+{
+  "$schema": "https://raw.githubusercontent.com/manaflow-ai/cmux/main/web/data/cmux.schema.json",
+  "schemaVersion": 1,
+
+  // JSONC。ここに書いた設定だけがファイル管理になる。
+  // 書いていない設定は cmux の Settings で保存した値が使われる。
+
+  // リンクは cmux のブラウザタブではなく既定のブラウザ（Chrome）で開く
+  "browser" : {
+    "openTerminalLinksInCmuxBrowser" : false,
+    "interceptTerminalOpenCommandInCmuxBrowser" : false
+  },
+  "sidebar" : {
+    "openPullRequestLinksInCmuxBrowser" : false,
+    "openPortLinksInCmuxBrowser" : false
+  }
+}
